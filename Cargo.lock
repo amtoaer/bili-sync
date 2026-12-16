@@ -325,7 +325,7 @@ dependencies = [
 
 [[package]]
 name = "bili_sync"
-version = "2.11.1"
+version = "2.12.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -386,7 +386,7 @@ dependencies = [
 
 [[package]]
 name = "bili_sync_entity"
-version = "2.11.1"
+version = "2.12.0"
 dependencies = [
  "derivative",
  "either",
@@ -398,7 +398,7 @@ dependencies = [
 
 [[package]]
 name = "bili_sync_migration"
-version = "2.11.1"
+version = "2.12.0"
 dependencies = [
  "sea-orm-migration",
 ]

@@ -21,7 +21,7 @@ export default defineConfig({
 		nav: [
 			{ text: "主页", link: "/" },
 			{
-				text: "v2.11.1",
+				text: "v2.12.0",
 				items: [
 					{
 						text: "程序更新",
