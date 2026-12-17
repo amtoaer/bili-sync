@@ -125,7 +125,7 @@ impl VideoInfo {
         self,
         base_model: bili_sync_entity::video::Model,
         try_upower_anyway: bool,
-    ) -> bili_sync_entity::video::ActiveModel {
+    ) -> bili_sync_entity::video::Model {
         match self {
             VideoInfo::Detail {
                 title,
@@ -141,33 +141,33 @@ impl VideoInfo {
                 is_upower_play,
                 redirect_url,
                 ..
-            } => bili_sync_entity::video::ActiveModel {
-                bvid: Set(bvid),
-                name: Set(title),
-                intro: Set(intro),
-                cover: Set(cover),
-                ctime: Set(ctime.naive_utc()),
-                pubtime: Set(pubtime.naive_utc()),
+            } => bili_sync_entity::video::Model {
+                bvid,
+                name: title,
+                intro,
+                cover,
+                ctime: ctime.naive_utc(),
+                pubtime: pubtime.naive_utc(),
                 favtime: if base_model.favtime != NaiveDateTime::default() {
-                    Set(base_model.favtime) // 之前设置了 favtime，使用之前的值（等价于 unset，但设置上以支持后续的规则匹配）
+                    base_model.favtime
                 } else {
-                    Set(pubtime.naive_utc()) // 未设置过 favtime，使用 pubtime 填充
+                    pubtime.naive_utc()
                 },
-                download_status: Set(0),
+                download_status: 0,
                 // state == 0 表示开放浏览
                 // is_upower_exclusive 和 is_upower_play 相等有两种情况：
                 //  1. 都为 true，表示视频是充电专享但是已经充过电，有权观看
                 //  2. 都为 false，表示视频是非充电视频
                 // redirect_url 仅在视频为番剧、影视、纪录片等特殊视频时才会有值，如果为空说明是普通视频
                 // 仅在三种条件都满足时，才认为视频是可下载的
-                valid: Set(state == 0
-                    && (try_upower_anyway || (is_upower_exclusive == is_upower_play))
-                    && redirect_url.is_none()),
-                upper_id: Set(upper.mid),
-                upper_name: Set(upper.name),
-                upper_face: Set(upper.face),
-                staff: Set(staff.map(Into::into)),
-                ..base_model.into_active_model()
+                valid: state == 0
+                    && (try_upower_anyway || is_upower_exclusive == is_upower_play)
+                    && redirect_url.is_none(),
+                upper_id: upper.mid,
+                upper_name: upper.name,
+                upper_face: upper.face,
+                staff: staff.map(Into::into),
+                ..base_model
             },
             _ => unreachable!(),
         }
