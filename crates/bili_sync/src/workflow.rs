@@ -184,7 +184,6 @@ pub async fn fetch_video_details(
         details.into_iter().for_each(|detail| match detail {
             VideoDetailUpdate::Invalid(video_id) => invalid_video_ids.push(video_id),
             VideoDetailUpdate::Detail(video_pages, video) => {
-                // 构造 page model
                 pages.extend(video_pages.into_iter().map(|p| p.into_active_model(video.id)));
                 videos.push(video);
             }
