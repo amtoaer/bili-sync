@@ -11,8 +11,8 @@ use validator::Validate;
 use crate::bilibili::{Credential, DanmakuOption, FilterOption};
 use crate::config::args::ARGS;
 use crate::config::default::{
-    default_auth_token, default_bind_address, default_collection_path, default_favorite_path, default_submission_path,
-    default_time_format,
+    default_auth_token, default_bind_address, default_collection_path, default_download_chunk_size,
+    default_favorite_path, default_submission_path, default_time_format,
 };
 use crate::config::item::{ConcurrentLimit, DanmakuUpdatePolicy, NFOTimeType, SkipOption, Trigger};
 use crate::notifier::Notifier;
@@ -52,6 +52,8 @@ pub struct Config {
     pub upper_path: PathBuf,
     pub nfo_time_type: NFOTimeType,
     pub concurrent_limit: ConcurrentLimit,
+    #[serde(default = "default_download_chunk_size")]
+    pub download_chunk_size: u64,
     pub time_format: String,
     pub cdn_sorting: bool,
     #[serde(default)]
@@ -90,6 +92,9 @@ impl Config {
         }
         if !(self.concurrent_limit.video > 0 && self.concurrent_limit.page > 0) {
             errors.push("video 和 page 允许的并发数必须大于 0");
+        }
+        if !(1..=256).contains(&self.download_chunk_size) {
+            errors.push("下载分块大小必须在 1 到 256 MiB 之间");
         }
         match &self.interval {
             Trigger::Interval(secs) => {
@@ -140,6 +145,7 @@ impl Default for Config {
             upper_path: CONFIG_DIR.join("upper_face"),
             nfo_time_type: NFOTimeType::FavTime,
             concurrent_limit: ConcurrentLimit::default(),
+            download_chunk_size: default_download_chunk_size(),
             time_format: default_time_format(),
             cdn_sorting: false,
             try_upower_anyway: false,

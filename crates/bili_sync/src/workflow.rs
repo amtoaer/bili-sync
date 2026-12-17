@@ -14,7 +14,7 @@ use sea_orm::{IntoSimpleExpr, TransactionTrait};
 use tokio::fs;
 
 use crate::adapter::{VideoSource, VideoSourceEnum};
-use crate::bilibili::{BestStream, BiliClient, BiliError, Dimension, PageInfo, Video, VideoInfo};
+use crate::bilibili::{BiliClient, BiliError, Dimension, PageInfo, Video, VideoInfo};
 use crate::config::{ARGS, Config, PathSafeTemplate};
 use crate::downloader::Downloader;
 use crate::error::ExecutionStatus;
@@ -215,7 +215,11 @@ pub async fn download_unprocessed_videos(
     danmaku_update_video_ids: &HashSet<i32>,
 ) -> Result<DownloadNotifyInfo> {
     video_source.log_download_video_start();
-    let downloader = Downloader::new(bili_client.client.clone());
+    let downloader = Downloader::new(
+        bili_client.client.clone(),
+        config.download_chunk_size,
+        config.cdn_sorting,
+    );
     let source_filter_option = video_source
         .filter_option()
         .as_ref()
@@ -734,9 +738,7 @@ pub async fn fetch_page_poster(
             None => video_model.cover.as_str(),
         }
     };
-    cx.downloader
-        .fetch(url, &poster_path, &cx.config.concurrent_limit.download)
-        .await?;
+    cx.downloader.fetch_image(url, &poster_path).await?;
     if let Some(fanart_path) = fanart_path {
         fs::copy(&poster_path, &fanart_path).await?;
     }
@@ -758,42 +760,7 @@ pub async fn fetch_page_video(
         .get_page_analyzer(page_info)
         .await?
         .best_stream(cx.filter_option)?;
-    match streams {
-        BestStream::Mixed(mix_stream) => {
-            cx.downloader
-                .multi_fetch(
-                    &mix_stream.urls(cx.config.cdn_sorting),
-                    page_path,
-                    &cx.config.concurrent_limit.download,
-                )
-                .await?
-        }
-        BestStream::VideoAudio {
-            video: video_stream,
-            audio: None,
-        } => {
-            cx.downloader
-                .multi_fetch(
-                    &video_stream.urls(cx.config.cdn_sorting),
-                    page_path,
-                    &cx.config.concurrent_limit.download,
-                )
-                .await?
-        }
-        BestStream::VideoAudio {
-            video: video_stream,
-            audio: Some(audio_stream),
-        } => {
-            cx.downloader
-                .multi_fetch_and_merge(
-                    &video_stream.urls(cx.config.cdn_sorting),
-                    &audio_stream.urls(cx.config.cdn_sorting),
-                    page_path,
-                    &cx.config.concurrent_limit.download,
-                )
-                .await?
-        }
-    }
+    cx.downloader.fetch_video(&streams, page_path).await?;
     Ok(ExecutionStatus::Succeeded)
 }
 
@@ -869,9 +836,7 @@ pub async fn fetch_video_poster(
     if !should_run {
         return Ok(ExecutionStatus::Skipped);
     }
-    cx.downloader
-        .fetch(&video_model.cover, &poster_path, &cx.config.concurrent_limit.download)
-        .await?;
+    cx.downloader.fetch_image(&video_model.cover, &poster_path).await?;
     fs::copy(&poster_path, &fanart_path).await?;
     Ok(ExecutionStatus::Succeeded)
 }
@@ -888,11 +853,7 @@ pub async fn fetch_upper_face(
         .iter()
         .map(|(upper, base_path)| async move {
             cx.downloader
-                .fetch(
-                    upper.face,
-                    &base_path.join("folder.jpg"),
-                    &cx.config.concurrent_limit.download,
-                )
+                .fetch_image(upper.face, &base_path.join("folder.jpg"))
                 .await?;
             Ok::<(), anyhow::Error>(())
         })

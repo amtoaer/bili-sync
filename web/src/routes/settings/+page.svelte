@@ -845,6 +845,21 @@
 								<option value="pubtime">发布时间</option>
 							</select>
 						</div>
+						<div class="space-y-2">
+							<Label for="download-chunk-size">下载分块大小（MiB）</Label>
+							<Input
+								id="download-chunk-size"
+								type="number"
+								min="1"
+								max="256"
+								step="1"
+								bind:value={formData.download_chunk_size}
+							/>
+							<p class="text-muted-foreground text-xs">
+								单次音视频下载请求的最大数据量。较大的分块可以减少请求次数，但部分 CDN
+								可能限制单次请求大小
+							</p>
+						</div>
 					</div>
 
 					<Separator />
@@ -889,46 +904,6 @@
 								</div>
 							</div>
 						{/if}
-					</div>
-
-					<Separator />
-					<div class="space-y-4">
-						<div class="mb-4 flex items-center space-x-2">
-							<Switch
-								id="download-enable"
-								bind:checked={formData.concurrent_limit.download.enable}
-							/>
-							<Label for="rate-limit-duration">启用单文件分块下载</Label>
-						</div>
-						<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-							<div class="space-y-2">
-								<Label for="download-concurrency">下载分块数</Label>
-								<Input
-									id="download-concurrency"
-									type="number"
-									min="1"
-									max="16"
-									disabled={!formData.concurrent_limit.download.enable}
-									bind:value={formData.concurrent_limit.download.concurrency}
-								/>
-								<p class="text-muted-foreground text-xs">
-									单文件将分为若干大小相同的块并行下载，所有分块下载完毕后合并
-								</p>
-							</div>
-							<div class="space-y-2">
-								<Label for="download-threshold">启用分块下载的文件大小阈值（字节）</Label>
-								<Input
-									id="download-threshold"
-									type="number"
-									min="1048576"
-									disabled={!formData.concurrent_limit.download?.enable}
-									bind:value={formData.concurrent_limit.download.threshold}
-								/>
-								<p class="text-muted-foreground text-xs">
-									大于该阈值的文件才使用分块下载，文件过小时分块下载的拆分合并成本可能大于带来的增益
-								</p>
-							</div>
-						</div>
 					</div>
 				</Tabs.Content>
 			</Tabs.Root>
