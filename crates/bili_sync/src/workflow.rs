@@ -7,7 +7,6 @@ use bili_sync_entity::upper_vec::Upper;
 use bili_sync_entity::*;
 use futures::stream::{self, FuturesUnordered};
 use futures::{Stream, StreamExt, TryStreamExt};
-use sea_orm::ActiveValue::Set;
 use sea_orm::entity::prelude::*;
 use sea_orm::sea_query::{Alias, ExprTrait, Func};
 use sea_orm::{IntoSimpleExpr, TransactionTrait};
@@ -37,7 +36,7 @@ const VIDEO_PAGE_STATUS_OFFSET: usize = 4;
 #[allow(clippy::large_enum_variant)]
 enum VideoDetailUpdate {
     Invalid(i32),
-    Detail(Vec<page::ActiveModel>, video::ActiveModel),
+    Detail(Vec<PageInfo>, video::Model),
 }
 
 /// 完整地处理某个视频来源
@@ -165,19 +164,13 @@ pub async fn fetch_video_details(
                     let VideoInfo::Detail { pages, .. } = &mut view_info else {
                         unreachable!()
                     };
-                    // 构造 page model
                     let pages = std::mem::take(pages);
-                    let pages = pages
-                        .into_iter()
-                        .map(|p| p.into_active_model(video_model.id))
-                        .collect::<Vec<page::ActiveModel>>();
                     // 更新 video model 的各项有关属性
-                    let mut video_active_model = view_info.into_detail_model(video_model, config.try_upower_anyway);
-                    video_source.set_relation_id(&mut video_active_model);
-                    video_active_model.single_page = Set(Some(pages.len() == 1));
-                    video_active_model.tags = Set(Some(tags.into()));
-                    video_active_model.should_download = Set(video_source.rule().evaluate(&video_active_model, &pages));
-                    Some(VideoDetailUpdate::Detail(pages, video_active_model))
+                    let mut video = view_info.into_detail_model(video_model, config.try_upower_anyway);
+                    video.single_page = Some(pages.len() == 1);
+                    video.tags = Some(tags.into());
+                    video.should_download = video_source.rule().evaluate(&video, pages.iter().map(|p| p.duration));
+                    Some(VideoDetailUpdate::Detail(pages, video))
                 }
             }
         })
@@ -191,7 +184,8 @@ pub async fn fetch_video_details(
         details.into_iter().for_each(|detail| match detail {
             VideoDetailUpdate::Invalid(video_id) => invalid_video_ids.push(video_id),
             VideoDetailUpdate::Detail(video_pages, video) => {
-                pages.extend(video_pages);
+                // 构造 page model
+                pages.extend(video_pages.into_iter().map(|p| p.into_active_model(video.id)));
                 videos.push(video);
             }
         });

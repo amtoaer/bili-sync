@@ -100,19 +100,12 @@ pub async fn create_pages(pages_model: Vec<page::ActiveModel>, connection: &Data
 }
 
 /// 更新视频 model 的详情字段
-pub async fn update_video_detail_models(
-    videos: Vec<video::ActiveModel>,
-    connection: &DatabaseTransaction,
-) -> Result<()> {
+pub async fn update_video_detail_models(videos: Vec<video::Model>, connection: &DatabaseTransaction) -> Result<()> {
     if videos.is_empty() {
         return Ok(());
     }
     let columns = [
         video::Column::Id,
-        video::Column::CollectionId,
-        video::Column::FavoriteId,
-        video::Column::WatchLaterId,
-        video::Column::SubmissionId,
         video::Column::UpperId,
         video::Column::UpperName,
         video::Column::UpperFace,
@@ -135,12 +128,7 @@ pub async fn update_video_detail_models(
     let mut values = Vec::with_capacity(videos.len() * columns.len());
     for video in videos {
         for column in columns {
-            values.push(
-                video
-                    .get(column)
-                    .into_value()
-                    .ok_or_else(|| anyhow!("video column {} is not set", column.as_str()))?,
-            );
+            values.push(video.get(column));
         }
     }
     let sql = format!(
