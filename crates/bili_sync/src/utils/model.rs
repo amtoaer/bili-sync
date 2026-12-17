@@ -5,7 +5,7 @@ use rand::seq::SliceRandom;
 use sea_orm::ActiveValue::Set;
 use sea_orm::entity::prelude::*;
 use sea_orm::sea_query::{Expr, OnConflict, SimpleExpr};
-use sea_orm::{ConnectionTrait, DatabaseTransaction, IdenStatic, Statement};
+use sea_orm::{ConnectionTrait, DatabaseTransaction, IdenStatic, Insert, Statement};
 
 use crate::adapter::{VideoSource, VideoSourceEnum};
 use crate::bilibili::VideoInfo;
@@ -183,12 +183,12 @@ pub async fn set_video_models_invalid(video_ids: Vec<i32>, connection: &Database
     Ok(())
 }
 
-/// 更新视频 model 的下载状态
-pub async fn update_videos_model(videos: Vec<video::ActiveModel>, connection: &DatabaseConnection) -> Result<()> {
-    video::Entity::insert_many(videos)
+/// 批量写回视频下载结果
+pub async fn update_videos_model(videos: Vec<video::Model>, connection: &DatabaseConnection) -> Result<()> {
+    Insert::<video::ActiveModel>::many(videos)
         .on_conflict(
             OnConflict::column(video::Column::Id)
-                .update_columns([video::Column::DownloadStatus, video::Column::Path])
+                .update_columns([video::Column::DownloadStatus, video::Column::Path, video::Column::Tags])
                 .to_owned(),
         )
         .exec(connection)
@@ -197,17 +197,19 @@ pub async fn update_videos_model(videos: Vec<video::ActiveModel>, connection: &D
 }
 
 /// 更新视频页 model 的下载状态、路径和弹幕同步时间
-pub async fn update_pages_model(pages: Vec<page::ActiveModel>, connection: &DatabaseConnection) -> Result<()> {
-    let query = page::Entity::insert_many(pages).on_conflict(
-        OnConflict::column(page::Column::Id)
-            .update_columns([
-                page::Column::DownloadStatus,
-                page::Column::Path,
-                page::Column::DanmakuLastSyncedAt,
-            ])
-            .to_owned(),
-    );
-    query.exec(connection).await?;
+pub async fn update_pages_model(pages: Vec<page::Model>, connection: &DatabaseConnection) -> Result<()> {
+    Insert::<page::ActiveModel>::many(pages)
+        .on_conflict(
+            OnConflict::column(page::Column::Id)
+                .update_columns([
+                    page::Column::DownloadStatus,
+                    page::Column::Path,
+                    page::Column::DanmakuLastSyncedAt,
+                ])
+                .to_owned(),
+        )
+        .exec(connection)
+        .await?;
     Ok(())
 }
 

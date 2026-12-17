@@ -380,11 +380,11 @@ async fn prepare_danmaku_updates(
 }
 
 pub async fn download_video_pages(
-    video_model: video::Model,
+    mut video_model: video::Model,
     page_models: Vec<page::Model>,
     upper_uids: Vec<i64>,
     cx: DownloadContext<'_>,
-) -> Result<video::ActiveModel> {
+) -> Result<video::Model> {
     let mut status = VideoStatus::from(video_model.download_status);
     let separate_status = status.should_run();
     // 未记录路径时填充，已经填充过路径时使用现有的
@@ -479,11 +479,9 @@ pub async fn download_video_pages(
             bail!(e);
         }
     }
-    let mut video_active_model: video::ActiveModel = video_model.into();
-    video_active_model.tags.reset();
-    video_active_model.download_status = Set(status.into());
-    video_active_model.path = Set(base_path.to_string_lossy().to_string());
-    Ok(video_active_model)
+    video_model.download_status = status.into();
+    video_model.path = base_path.to_string_lossy().into_owned();
+    Ok(video_model)
 }
 
 /// 分发并执行分页下载任务，当且仅当所有分页成功下载或达到最大重试次数时返回 Ok，否则根据失败原因返回对应的错误
@@ -509,8 +507,7 @@ pub async fn dispatch_download_page(
                     // 在过去的实现中，此处仅仅根据 page_download_status 的最高标志位来判断，如果最高标志位是 true 则认为完成
                     // 这样会导致即使分页中有失败到 MAX_RETRY 的情况，视频层的分页下载状态也会被认为是 Succeeded，不够准确
                     // 新版本实现会将此处取值为所有子任务状态的最小值，这样只有所有分页的子任务全部成功时才会认为视频层的分页下载状态是 Succeeded
-                    let page_download_status = model.download_status.try_as_ref().expect("download_status must be set");
-                    let separate_status: [u32; 5] = PageStatus::from(*page_download_status).into();
+                    let separate_status: [u32; 5] = PageStatus::from(model.download_status).into();
                     for status in separate_status {
                         target_status = target_status.min(status);
                     }
@@ -538,13 +535,13 @@ pub async fn dispatch_download_page(
     Ok(ExecutionStatus::Fixed(target_status))
 }
 
-/// 下载某个分页，未发生风控且正常运行时返回 Ok(Page::ActiveModel)，其中 status 字段存储了新的下载状态，发生风控时返回 DownloadAbortError
+/// 下载分页并返回更新了下载状态的分页模型，发生风控时返回错误
 pub async fn download_page(
     video_model: &video::Model,
-    page_model: page::Model,
+    mut page_model: page::Model,
     base_path: &Path,
     cx: DownloadContext<'_>,
-) -> Result<page::ActiveModel> {
+) -> Result<page::Model> {
     let mut status = PageStatus::from(page_model.download_status);
     let separate_status = status.should_run();
     let is_single_page = video_model.single_page.context("single_page is null")?;
@@ -703,13 +700,12 @@ pub async fn download_page(
             bail!(e);
         }
     }
-    let mut page_active_model: page::ActiveModel = page_model.into();
-    page_active_model.download_status = Set(status.into());
-    page_active_model.path = Set(Some(video_path.to_string_lossy().to_string()));
+    page_model.download_status = status.into();
+    page_model.path = Some(video_path.to_string_lossy().into_owned());
     if danmaku_succeeded {
-        page_active_model.danmaku_last_synced_at = Set(Some(chrono::Utc::now().naive_utc()));
+        page_model.danmaku_last_synced_at = Some(chrono::Utc::now().naive_utc());
     }
-    Ok(page_active_model)
+    Ok(page_model)
 }
 
 pub async fn fetch_page_poster(
