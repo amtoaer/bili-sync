@@ -13,6 +13,10 @@ pub(crate) fn default_bind_address() -> String {
     "0.0.0.0:12345".to_string()
 }
 
+pub(super) fn default_download_chunk_size() -> u64 {
+    32
+}
+
 pub(super) fn default_time_format() -> String {
     "%Y-%m-%d".to_string()
 }

@@ -128,17 +128,17 @@ pub enum Stream {
     },
 }
 
-// 通用的获取流链接的方法，交由 Downloader 使用
 impl Stream {
-    pub fn urls(&self, enable_cdn_sorting: bool) -> Vec<&str> {
+    pub fn url(&self, enable_cdn_sorting: bool) -> &str {
         match self {
-            Self::Flv(url) | Self::Html5Mp4(url) | Self::EpisodeTryMp4(url) => vec![url],
+            Self::Flv(url) | Self::Html5Mp4(url) | Self::EpisodeTryMp4(url) => url,
             Self::DashVideo { url, backup_url, .. } | Self::DashAudio { url, backup_url, .. } => {
-                let mut urls = std::iter::once(url.as_str())
-                    .chain(backup_url.iter().map(|s| s.as_str()))
-                    .collect::<Vec<_>>();
-                if enable_cdn_sorting {
-                    urls.sort_by_key(|u| {
+                if !enable_cdn_sorting {
+                    return url;
+                }
+                std::iter::once(url)
+                    .chain(backup_url)
+                    .min_by_key(|u| {
                         if u.contains("upos-") {
                             0 // 服务商 cdn
                         } else if u.contains("cn-") {
@@ -148,9 +148,8 @@ impl Stream {
                         } else {
                             3 // pcdn 或者其它
                         }
-                    });
-                }
-                urls
+                    })
+                    .unwrap_or(url)
             }
         }
     }
@@ -471,14 +470,6 @@ mod tests {
             quality: VideoQuality::Quality1080p,
             codecs: VideoCodecs::AVC,
         };
-        assert_eq!(
-            stream.urls(true),
-            vec![
-                "https://upos-sz-mirrorcos.bilivideo.com",
-                "https://cn-tj-cu-01-11.bilivideo.com",
-                "https://xy116x207x155x163xy240ey95dy1010y700yy8dxy.mcdn.bilivideo.cn:4483",
-                "https://xxx.v1d.szbdys.com"
-            ]
-        );
+        assert_eq!(stream.url(true), "https://upos-sz-mirrorcos.bilivideo.com");
     }
 }

@@ -306,17 +306,10 @@ export interface RateLimit {
 	duration: number;
 }
 
-export interface ConcurrentDownloadLimit {
-	enable: boolean;
-	concurrency: number;
-	threshold: number;
-}
-
 export interface ConcurrentLimit {
 	video: number;
 	page: number;
 	rate_limit?: RateLimit;
-	download: ConcurrentDownloadLimit;
 }
 
 export interface TelegramNotifier {
@@ -367,6 +360,7 @@ export interface Config {
 	upper_path: string;
 	nfo_time_type: string;
 	concurrent_limit: ConcurrentLimit;
+	download_chunk_size: number;
 	time_format: string;
 	cdn_sorting: boolean;
 	try_upower_anyway: boolean;
