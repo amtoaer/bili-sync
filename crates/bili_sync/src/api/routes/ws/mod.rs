@@ -237,8 +237,8 @@ impl WebSocketHandler {
             tokio::task::spawn_blocking(move || {
                 // 对于 linux/mac/windows 平台，该方法永远返回 Some(pid)，expect 基本是安全的
                 let self_pid = get_current_pid().expect("Unsupported platform");
-                let mut system = System::new();
-                let mut disks = Disks::new();
+                let mut system = System::new().expect("Unsupported platform");
+                let mut disks = Disks::new().expect("Unsupported platform");
                 while tick_rx.blocking_recv().is_some() {
                     system.refresh_needed(self_pid);
                     disks.refresh_needed(self_pid);
@@ -322,7 +322,7 @@ trait SysInfoExt {
 impl SysInfoExt for System {
     fn refresh_needed(&mut self, self_pid: Pid) {
         self.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
-        self.refresh_cpu_specifics(CpuRefreshKind::nothing().with_cpu_usage());
+        self.refresh_cpu_specifics(CpuRefreshKind::nothing().with_usage());
         self.refresh_processes_specifics(
             ProcessesToUpdate::Some(&[self_pid]),
             true,

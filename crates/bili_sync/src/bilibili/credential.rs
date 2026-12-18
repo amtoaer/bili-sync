@@ -6,7 +6,7 @@ use regex::Regex;
 use reqwest::{Method, header};
 use rsa::pkcs8::DecodePublicKey;
 use rsa::sha2::Sha256;
-use rsa::{Oaep, RsaPublicKey};
+use rsa::{Oaep, PublicKey};
 use serde::{Deserialize, Serialize};
 
 use crate::bilibili::{BiliError, Client, ErrorForStatusExt, Validate};
@@ -192,7 +192,7 @@ impl Credential {
 
     fn get_correspond_path() -> String {
         // 调用频率很低，让 key 在函数内部构造影响不大
-        let key = RsaPublicKey::from_public_key_pem(
+        let key = PublicKey::from_public_key_pem(
             "-----BEGIN PUBLIC KEY-----
 MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDLgd2OAkcGVtoE3ThUREbio0Eg
 Uc/prcajMKXvkCKFCWhJYJcLkcM2DKKcSeFpD/j6Boy538YXnR6VhcuUJOhH2x71
