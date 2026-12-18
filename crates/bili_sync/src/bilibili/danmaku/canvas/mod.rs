@@ -120,52 +120,48 @@ impl<'a> Canvas<'a> {
     }
 
     fn draw_float(&mut self, mut danmu: Danmu) -> Option<Drawable> {
-        let mut collisions = Vec::with_capacity(self.float_lanes.len());
-        for (idx, lane) in self.float_lanes.iter_mut().enumerate() {
-            match lane {
-                // 优先画不存在的槽位
-                None => {
-                    return Some(self.draw_float_in_lane(danmu, idx));
+        let length = danmu.length(&self.config);
+        let mut best_collision = None;
+        for (idx, lane) in self.float_lanes.iter().enumerate() {
+            // 优先画不存在的槽位
+            let Some(lane) = lane else {
+                return Some(self.draw_float_in_lane(danmu, length, idx));
+            };
+            match lane.available_for(&danmu, length, &self.config) {
+                Collision::Separate | Collision::NotEnoughTime => {
+                    return Some(self.draw_float_in_lane(danmu, length, idx));
                 }
-                Some(l) => {
-                    let col = l.available_for(&danmu, &self.config);
-                    match col {
-                        Collision::Separate | Collision::NotEnoughTime => {
-                            return Some(self.draw_float_in_lane(danmu, idx));
-                        }
-                        Collision::Collide { time_needed } => {
-                            collisions.push((FloatOrd(time_needed), idx));
-                        }
+                Collision::Collide { time_needed } => {
+                    let candidate = (FloatOrd(time_needed), idx);
+                    if best_collision.is_none_or(|best| candidate < best) {
+                        best_collision = Some(candidate);
                     }
                 }
             }
         }
         // 允许部分弹幕在延迟后填充
-        if !collisions.is_empty() {
-            collisions.sort_unstable();
-            let (FloatOrd(time_need), lane_idx) = collisions[0];
-            if time_need < 1.0 {
-                debug!("延迟弹幕 {} 秒", time_need);
-                // 只允许延迟 1s
-                danmu.timeline_s += time_need + 0.01; // 间隔也不要太小了
-                return Some(self.draw_float_in_lane(danmu, lane_idx));
-            }
+        if let Some((FloatOrd(time_need), lane_idx)) = best_collision
+            && time_need < 1.0
+        {
+            debug!("延迟弹幕 {} 秒", time_need);
+            // 只允许延迟 1s
+            danmu.timeline_s += time_need + 0.01; // 间隔也不要太小了
+            return Some(self.draw_float_in_lane(danmu, length, lane_idx));
         }
         debug!("skipping danmu: {}", danmu.content);
         None
     }
 
-    fn draw_float_in_lane(&mut self, danmu: Danmu, lane_idx: usize) -> Drawable {
-        self.float_lanes[lane_idx] = Some(Lane::draw(&danmu, &self.config));
+    fn draw_float_in_lane(&mut self, danmu: Danmu, length: f64, lane_idx: usize) -> Drawable {
+        self.float_lanes[lane_idx] = Some(Lane::draw(&danmu, length));
         let y = lane_idx as i32 * self.config.danmaku_option.lane_size as i32;
-        let l = danmu.length(&self.config);
         Drawable::new(
             danmu,
             self.config.danmaku_option.duration,
             "Float",
             DrawEffect::Move {
                 start: (self.config.width as i32, y),
-                end: (-(l as i32), y),
+                end: (-(length as i32), y),
             },
         )
     }

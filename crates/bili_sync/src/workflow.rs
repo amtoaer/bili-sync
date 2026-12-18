@@ -147,8 +147,7 @@ pub async fn fetch_video_details(
     let mut tasks = stream::iter(videos_model)
         .map(|video_model| async move {
             let video = Video::new(bili_client, video_model.bvid.as_str(), &config.credential);
-            let info: Result<_> = async { Ok((video.get_tags().await?, video.get_view_info().await?)) }.await;
-            match info {
+            match tokio::try_join!(video.get_tags(), video.get_view_info()) {
                 Err(e) => {
                     error!(
                         "获取视频 {} - {} 的详细信息失败，错误为：{:#}",

@@ -18,15 +18,15 @@ pub struct Lane {
 }
 
 impl Lane {
-    pub fn draw(danmu: &Danmu, config: &CanvasConfig<'_>) -> Self {
+    pub fn draw(danmu: &Danmu, length: f64) -> Self {
         Lane {
             last_shoot_time: danmu.timeline_s,
-            last_length: danmu.length(config),
+            last_length: length,
         }
     }
 
     /// 这个槽位是否可以发射另外一条弹幕，返回可能的情形
-    pub fn available_for(&self, other: &Danmu, config: &CanvasConfig<'_>) -> Collision {
+    pub fn available_for(&self, other: &Danmu, length: f64, config: &CanvasConfig<'_>) -> Collision {
         #[allow(non_snake_case)]
         let T = config.danmaku_option.duration;
         #[allow(non_snake_case)]
@@ -37,7 +37,7 @@ impl Lane {
         let t1 = self.last_shoot_time;
         let t2 = other.timeline_s;
         let l1 = self.last_length;
-        let l2 = other.length(config);
+        let l2 = length;
 
         let v1 = (W + l1) / T;
         let v2 = (W + l2) / T;
