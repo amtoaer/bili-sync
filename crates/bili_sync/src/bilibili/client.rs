@@ -37,6 +37,7 @@ impl Client {
         Self(
             reqwest::Client::builder()
                 .default_headers(headers)
+                .referer(false)
                 .gzip(true)
                 .connect_timeout(std::time::Duration::from_secs(10))
                 .read_timeout(std::time::Duration::from_secs(10))
