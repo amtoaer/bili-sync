@@ -98,7 +98,7 @@ impl<'a, W: AsyncWrite> AssWriter<'a, W> {
     pub fn new(f: W, title: String, canvas_config: CanvasConfig<'a>) -> Self {
         AssWriter {
             // 对于 HDD、docker 之类的场景，磁盘 IO 是非常大的瓶颈。使用大缓存
-            f: Box::pin(BufWriter::with_capacity(10 << 20, f)),
+            f: Box::pin(BufWriter::with_capacity(1 << 20, f)),
             title,
             canvas_config,
         }
