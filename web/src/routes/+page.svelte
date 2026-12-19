@@ -13,6 +13,7 @@
 	import CloudDownloadIcon from '@lucide/svelte/icons/cloud-download';
 	import api from '$lib/api';
 	import type { DashBoardResponse, SysInfo, ApiError, TaskStatus } from '$lib/types';
+	import { formatDateTime } from '$lib/utils';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import CircleCheckBigIcon from '@lucide/svelte/icons/circle-check-big';
 	import ClockIcon from '@lucide/svelte/icons/clock';
@@ -321,16 +322,7 @@
 										<span class="text-sm">开始运行</span>
 									</div>
 									<span class="text-muted-foreground text-sm">
-										{taskStatus.last_run
-											? new Date(taskStatus.last_run).toLocaleString('en-US', {
-													month: '2-digit',
-													day: '2-digit',
-													hour: '2-digit',
-													minute: '2-digit',
-													second: '2-digit',
-													hour12: true
-												})
-											: '-'}
+										{formatDateTime(taskStatus.last_run)}
 									</span>
 								</div>
 								<div class="flex items-center justify-between">
@@ -339,16 +331,7 @@
 										<span class="text-sm">运行结束</span>
 									</div>
 									<span class="text-muted-foreground text-sm">
-										{taskStatus.last_finish
-											? new Date(taskStatus.last_finish).toLocaleString('en-US', {
-													month: '2-digit',
-													day: '2-digit',
-													hour: '2-digit',
-													minute: '2-digit',
-													second: '2-digit',
-													hour12: true
-												})
-											: '-'}
+										{formatDateTime(taskStatus.last_finish)}
 									</span>
 								</div>
 								<div class="flex items-center justify-between">
@@ -357,16 +340,7 @@
 										<span class="text-sm">下次运行</span>
 									</div>
 									<span class="text-muted-foreground text-sm">
-										{taskStatus.next_run
-											? new Date(taskStatus.next_run).toLocaleString('en-US', {
-													month: '2-digit',
-													day: '2-digit',
-													hour: '2-digit',
-													minute: '2-digit',
-													second: '2-digit',
-													hour12: true
-												})
-											: '-'}
+										{formatDateTime(taskStatus.next_run)}
 									</span>
 								</div>
 							</div>
