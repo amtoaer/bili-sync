@@ -1,37 +1,30 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type { Followed } from './types';
 
-const timestampFormatter = new Intl.DateTimeFormat('en-US', {
-	month: '2-digit',
-	day: '2-digit',
+const dates = {
+	monthDay: new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit' }),
+	withYear: new Intl.DateTimeFormat('zh-CN')
+};
+const clock = new Intl.DateTimeFormat('en-US', {
 	hour: '2-digit',
 	minute: '2-digit',
 	second: '2-digit',
-	hourCycle: 'h23'
+	hourCycle: 'h12'
 });
 
-export function formatDateTime(timestamp: string | null): string {
-	return timestamp ? timestampFormatter.format(new Date(timestamp)) : '-';
+export function formatTime(timestamp: number | Date): string {
+	return clock.format(timestamp);
 }
 
-export function getFollowedKey(followed: Followed): number {
-	if (followed.type == 'favorite') {
-		return followed.fid;
-	} else if (followed.type == 'collection') {
-		return followed.sid;
-	} else {
-		return followed.mid;
-	}
+export function formatDateTime(
+	timestamp: string | null,
+	date: keyof typeof dates = 'monthDay'
+): string {
+	if (!timestamp) return '-';
+	const value = new Date(timestamp);
+	return `${dates[date].format(value)}, ${formatTime(value)}`;
 }
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type WithoutChild<T> = T extends { child?: any } ? Omit<T, 'child'> : T;
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type WithoutChildren<T> = T extends { children?: any } ? Omit<T, 'children'> : T;
-export type WithoutChildrenOrChild<T> = WithoutChildren<WithoutChild<T>>;
-export type WithElementRef<T, U extends HTMLElement = HTMLElement> = T & { ref?: U | null };

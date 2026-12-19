@@ -1,3 +1,4 @@
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
@@ -134,5 +135,47 @@ html {
 	}
 	body {
 		@apply bg-background text-foreground;
+	}
+}
+
+@layer base {
+	button:not(:disabled),
+	[role='menuitem'] {
+		cursor: pointer;
+	}
+}
+@layer components {
+	.label {
+		@apply flex items-center gap-2 text-sm leading-none font-medium select-none;
+	}
+	.form-control {
+		@apply border-input dark:bg-input/30 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 aria-invalid:border-destructive aria-invalid:ring-[3px] flex h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-sm font-medium shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50;
+	}
+	select.form-control {
+		@apply h-10 bg-background font-normal;
+	}
+	.panel {
+		@apply fixed top-1/2 left-1/2 z-50 grid max-h-[90dvh] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg outline-none duration-200 sm:max-w-lg data-[open]:animate-in data-[open]:fade-in-0 data-[open]:zoom-in-95;
+	}
+	.floating {
+		@apply z-50 max-h-(--available-height) max-w-[calc(100vw-1rem)] overflow-y-auto rounded-md border bg-popover p-1 text-sm text-popover-foreground shadow-md outline-none data-[open]:animate-in data-[open]:fade-in-0 data-[open]:zoom-in-95;
+	}
+	.menu-item {
+		@apply flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none hover:bg-accent focus:bg-accent data-[highlighted]:bg-accent;
+	}
+	.menu-item svg {
+		@apply size-4 shrink-0;
+	}
+	.sheet-footer {
+		@apply flex flex-wrap gap-2 border-t bg-background px-6 py-4;
+	}
+	.panel-footer {
+		@apply flex flex-col-reverse gap-2 sm:flex-row sm:justify-end;
+	}
+	.hint {
+		@apply text-xs text-muted-foreground;
+	}
+	.empty {
+		@apply py-12 text-center text-sm text-muted-foreground;
 	}
 }

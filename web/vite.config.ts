@@ -1,16 +1,15 @@
-import { sveltekit } from '@sveltejs/kit/vite';
+import solid from '@solidjs/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit()],
+	plugins: [solid({ compiler: 'native' }), tailwindcss()],
+	resolve: { tsconfigPaths: true },
+	publicDir: 'public',
+	build: { outDir: 'build' },
 	server: {
 		proxy: {
-			'/api/ws': {
-				target: 'ws://localhost:12345',
-				ws: true,
-				rewriteWsOrigin: true
-			},
+			'/api/ws': { target: 'ws://localhost:12345', ws: true, rewriteWsOrigin: true },
 			'/api': 'http://localhost:12345'
 		},
 		host: true

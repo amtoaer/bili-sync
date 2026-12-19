@@ -1,0 +1,7 @@
+{
+	"useTabs": true,
+	"singleQuote": true,
+	"trailingComma": "none",
+	"printWidth": 100,
+	"ignorePatterns": ["build/**", "playwright-report/**", "test-results/**"]
+}
