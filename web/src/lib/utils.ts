@@ -2,6 +2,19 @@ import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import type { Followed } from './types';
 
+const timestampFormatter = new Intl.DateTimeFormat('en-US', {
+	month: '2-digit',
+	day: '2-digit',
+	hour: '2-digit',
+	minute: '2-digit',
+	second: '2-digit',
+	hourCycle: 'h23'
+});
+
+export function formatDateTime(timestamp: string | null): string {
+	return timestamp ? timestampFormatter.format(new Date(timestamp)) : '-';
+}
+
 export function getFollowedKey(followed: Followed): number {
 	if (followed.type == 'favorite') {
 		return followed.fid;

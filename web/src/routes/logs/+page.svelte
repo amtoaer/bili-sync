@@ -1,11 +1,14 @@
 <script lang="ts">
 	import api from '$lib/api';
 	import { setBreadcrumb } from '$lib/stores/breadcrumb';
+	import { formatDateTime } from '$lib/utils';
 	import { onMount, tick } from 'svelte';
 	import { Badge } from '$lib/components/ui/badge';
 
+	type LogEntry = { timestamp: string; level: string; message: string };
+
 	let unsubscribeLog: (() => void) | null = null;
-	let logs: Array<{ timestamp: string; level: string; message: string }> = [];
+	let logs: LogEntry[] = [];
 	let shouldAutoScroll = true;
 	let main: HTMLElement | null = null;
 	let scrollTimer: ReturnType<typeof setTimeout> | null = null;
@@ -29,7 +32,9 @@
 		main = document.getElementById('main');
 		main?.addEventListener('scroll', checkScrollPosition);
 		unsubscribeLog = api.subscribeToLogs((data: string) => {
-			logs = [...logs.slice(-499), JSON.parse(data)];
+			const log: LogEntry = JSON.parse(data);
+			log.timestamp = formatDateTime(log.timestamp);
+			logs = [...logs.slice(-499), log];
 			if (scrollTimer) clearTimeout(scrollTimer);
 			scrollTimer = setTimeout(scrollToBottom, 20);
 		});

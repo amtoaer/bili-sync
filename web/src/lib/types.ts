@@ -394,9 +394,9 @@ export interface SysInfo {
 
 export interface TaskStatus {
 	is_running: boolean;
-	last_run: Date | null;
-	last_finish: Date | null;
-	next_run: Date | null;
+	last_run: string | null;
+	last_finish: string | null;
+	next_run: string | null;
 }
 
 export interface UpdateVideoSourceResponse {
