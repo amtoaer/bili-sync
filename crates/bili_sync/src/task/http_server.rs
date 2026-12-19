@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
@@ -16,6 +15,7 @@ use crate::bilibili::BiliClient;
 use crate::config::{VersionedConfig, default_bind_address};
 
 #[derive(RustEmbed)]
+#[br = false]
 #[preserve_source = false]
 #[folder = "../../web/build"]
 struct Asset;
@@ -86,32 +86,21 @@ async fn frontend_files(request: Request) -> impl IntoResponse {
         // safety: `RustEmbed` returns uncompressed files directly from the filesystem in debug mode
         return (StatusCode::OK, default_headers, content.data().unwrap()).into_response();
     }
-    let accepted_encodings = request
+    let accepts_gzip = request
         .headers()
-        .get(header::ACCEPT_ENCODING)
-        .and_then(|v| v.to_str().ok())
-        .map(|s| s.split(',').map(str::trim).collect::<HashSet<_>>())
-        .unwrap_or_default();
-    for (encoding, data) in [("br", content.data_br()), ("gzip", content.data_gzip())] {
-        if accepted_encodings.contains(encoding)
-            && let Some(data) = data
-        {
-            return (
-                StatusCode::OK,
-                [
-                    (header::CONTENT_TYPE, content_type),
-                    (header::CACHE_CONTROL, "no-cache"),
-                    (header::ETAG, &content.hash()),
-                    (header::CONTENT_ENCODING, encoding),
-                ],
-                data,
-            )
-                .into_response();
-        }
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|encoding| encoding.trim().eq_ignore_ascii_case("gzip"));
+    if accepts_gzip && let Some(data) = content.data_gzip() {
+        return (
+            StatusCode::OK,
+            default_headers,
+            [(header::CONTENT_ENCODING, "gzip")],
+            data,
+        )
+            .into_response();
     }
-    (
-        StatusCode::NOT_ACCEPTABLE,
-        "Client must support gzip or brotli compression",
-    )
-        .into_response()
+    (StatusCode::NOT_ACCEPTABLE, "Client must support gzip compression").into_response()
 }
