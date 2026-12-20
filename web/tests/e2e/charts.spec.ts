@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { test, expect } from './mock';
+import { test, expect, fixtures } from './mock';
 
 test.use({ viewport: { width: 1440, height: 1030 } });
 
@@ -68,6 +68,53 @@ for (const name of ['最近入库', 'CPU 使用情况', '内存使用情况']) {
 		await page.mouse.move(right, box.y + box.height - 5);
 		await expect(tip).toBeHidden();
 		await expect(chart.locator('circle')).toHaveCount(0);
+	});
+}
+
+for (const [counts, split] of [
+	[[0, 0, 0, 0, 0, 0, 0], false],
+	[[3, 1, 2, 2, 4, 16, 0], false],
+	[[3, 1, 2, 2, 4, 85, 0], true],
+	[[3, 1, 2, 2, 4, 85, 120], true],
+	[[3, 1, 2, 2, 4, 85, 8500], true],
+	[[85, 1, 2, 2, 4, 85, 120], true]
+] as const) {
+	test(`最近入库：${split ? '断柱' : '线性'}显示（${counts.join(', ')}）`, async ({
+		page,
+		server
+	}) => {
+		const dashboard = fixtures()['/api/dashboard'];
+		dashboard.videos_by_day.forEach((day, i) => (day.cnt = counts[i]));
+		server.data['/api/dashboard'] = dashboard;
+		await page.goto('/');
+		const chart = page.getByRole('img', { name: '最近入库' });
+		const bars = chart.locator(split ? 'path' : 'rect');
+		await expect(bars).toHaveCount(7);
+		await expect(chart.locator('text')).toHaveCount(0);
+		if (!split) return;
+		const heights = await bars.evaluateAll((nodes) =>
+			nodes.map((n) => n.getBoundingClientRect().height)
+		);
+		const max = Math.max(...heights);
+		expect(heights[4]).toBeCloseTo(max * 0.25);
+		expect(heights[1] * 4).toBeCloseTo(heights[4]);
+		if (counts[6] > counts[5]) expect(heights[6]).toBeGreaterThan(heights[5]);
+
+		// 在断层中心上下取样，确保峰值柱有真正的缺口，且缺口对齐。
+		for (const i of counts.keys()) {
+			if (counts[i] <= 4) continue;
+			const bar = bars.nth(i);
+			const fill = await bar.evaluate((path: SVGPathElement, height) => {
+				const box = path.getBBox();
+				const y = box.y + box.height - height * 0.35;
+				return [-8, 0, 8].map((dy) => path.isPointInFill(new DOMPoint(box.width / 2, y + dy)));
+			}, max);
+			expect(fill).toEqual([true, false, true]);
+			await bar.hover();
+			const tip = chart.getByRole('tooltip');
+			await expect(tip).toContainText(dashboard.videos_by_day[i].day);
+			await expect(tip.getByText(counts[i].toLocaleString('zh-CN'), { exact: true })).toBeVisible();
+		}
 	});
 }
 
