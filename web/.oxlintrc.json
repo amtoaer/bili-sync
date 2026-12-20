@@ -1,0 +1,5 @@
+{
+	"plugins": ["typescript", "oxc", "unicorn"],
+	"categories": { "correctness": "error" },
+	"ignorePatterns": ["build/**", "playwright-report/**", "test-results/**"]
+}
