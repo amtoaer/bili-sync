@@ -51,9 +51,6 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
       - name: Setup bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -75,5 +72,5 @@ jobs:
           bun run build
       - name: Browser workflows
         run: |
-          bunx playwright install --with-deps chromium
+          bun run playwright install --with-deps chromium
           bun run test:e2e

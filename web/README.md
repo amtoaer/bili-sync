@@ -1,6 +1,6 @@
 # Bili Sync Web
 
-Solid 2 单页应用。使用 Node.js 24 和 Bun 1.4，依赖锁定在 `bun.lock`。从 `web/` 执行：
+Solid 2 单页应用。使用 Bun 1.4（已验证 1.4.5），依赖锁定在 `bun.lock`。`bunfig.toml` 让 `bun run` 使用 Bun 运行前端工具，即使系统已安装 Node.js。从 `web/` 执行：
 
 ```sh
 bun install --frozen-lockfile
@@ -16,7 +16,7 @@ bun run lint
 bun run check
 bun run test
 bun run build
-bunx playwright install chromium
+bun run playwright install chromium
 bun run test:e2e
 ```
 

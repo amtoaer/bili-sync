@@ -75,10 +75,15 @@ test('零高度柱仍可命中，左右留白不选中任何日期', async ({ pa
 	await page.goto('/');
 	const chart = page.getByRole('img', { name: '最近入库' });
 	const zero = chart.locator('rect').nth(5);
-	const bar = (await zero.boundingBox())!;
+	await expect(zero).toHaveAttribute('height', '0');
+	// 零高度的柱可能没有布局框，等图表测量完成后用 SVG 坐标计算柱心。
+	await expect.poll(async () => Number(await zero.getAttribute('width'))).toBeGreaterThan(1);
+	const center = await zero.evaluate(
+		(rect: SVGRectElement) => rect.x.baseVal.value + rect.width.baseVal.value / 2
+	);
 	const box = (await chart.boundingBox())!;
 	const tip = chart.getByRole('tooltip');
-	await page.mouse.move(bar.x + bar.width / 2, box.y + 20);
+	await page.mouse.move(box.x + center, box.y + 20);
 	await expect(tip).toContainText('2026-11-06');
 	await expect(tip.getByText('0', { exact: true })).toBeVisible();
 	for (const x of [box.x + 2, box.x + box.width - 6]) {
