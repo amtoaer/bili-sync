@@ -28,6 +28,38 @@ interface Point {
 }
 type ChartProps = { title: string; points: Point[]; bars?: boolean; format: (n: number) => string };
 
+function valueAxis(points: Point[], bottom: number, bars?: boolean) {
+	const values = points.flatMap((p) => p.values);
+	const max = Math.max(...values) || 1;
+	if (bars) {
+		// 从高值区的第一个明显断层切开，最多压缩三天。零值不能作为比例基准。
+		const top = values.sort((a, b) => a - b).slice(-4);
+		const limit = top.find((n, i) => n > 0 && i + 1 < top.length && top[i + 1] > 4 * n);
+		if (limit) {
+			// 绘图区高度按日常 25%、断层 20%、峰值 55% 分配。
+			const daily = scaleLinear([0, limit], [bottom, bottom * 0.75]);
+			const peaks = scaleLinear([limit, max], [bottom * 0.55, 0]);
+			return {
+				y: (n: number) => (n <= limit ? daily(n) : peaks(n)),
+				ticks: daily.ticks(2),
+				cut: (daily(limit) + peaks(limit)) / 2
+			};
+		}
+	}
+	const y = scaleLinear([0, max], [bottom, 0]).nice();
+	return { y, ticks: y.ticks(4) };
+}
+
+// 断层两侧共用同一条基线，只有穿过断层的柱子才留斜切缺口。
+function barPath(width: number, top: number, bottom: number, cut: number) {
+	if (top >= bottom) return '';
+	const r = Math.min(8, width / 2, (bottom - top) / 3);
+	const head = `M0,${top + r}Q0,${top} ${r},${top}H${width - r}Q${width},${top} ${width},${top + r}`;
+	// 缺口高 6px，从左到右抬升 8px。
+	const gap = top < cut ? `V${cut - 7}L0,${cut + 1}Z M0,${cut + 7}L${width},${cut - 1}` : '';
+	return `${head}${gap}V${bottom}H0Z`;
+}
+
 function Chart(props: ChartProps) {
 	let root!: HTMLDivElement;
 	const [width, setWidth] = createSignal(1);
@@ -57,9 +89,8 @@ function Chart(props: ChartProps) {
 	});
 	const x = (p: Point) =>
 		props.bars ? (bands()(p.key) ?? 0) + bands().bandwidth() / 2 : time()(p.key);
-	const y = createMemo(() =>
-		scaleLinear([0, Math.max(...points().flatMap((p) => p.values)) || 1], [bottom, 0]).nice()
-	);
+	const axis = createMemo(() => valueAxis(points(), bottom, props.bars));
+	const y = (n: number) => axis().y(n);
 	function nearest(px: number) {
 		if (props.bars) {
 			const step = bands().step();
@@ -77,7 +108,7 @@ function Chart(props: ChartProps) {
 	const anchor = () => {
 		const p = point();
 		if (!p) return;
-		return active()?.pointer ?? { x: x(p), y: y()(p.values[0]) };
+		return active()?.pointer ?? { x: x(p), y: y(p.values[0]) };
 	};
 	const hide = () => setActive(undefined);
 	function hover(event: PointerEvent) {
@@ -100,11 +131,39 @@ function Chart(props: ChartProps) {
 		const p = points()[Math.max(0, Math.min(points().length - 1, index))];
 		if (p) setActive({ key: p.key });
 	}
+	function renderBar(p: Point) {
+		const top = () => y(p.values[0]);
+		const left = () => bands()(p.key);
+		const width = () => bands().bandwidth();
+		return (
+			<Show
+				when={axis().cut}
+				fallback={
+					<rect
+						x={left()}
+						width={width()}
+						y={top()}
+						height={bottom - top()}
+						rx={8}
+						fill={primary}
+					/>
+				}
+			>
+				{(cut) => (
+					<path
+						transform={`translate(${left()} 0)`}
+						d={barPath(width(), top(), bottom, cut())}
+						fill={primary}
+					/>
+				)}
+			</Show>
+		);
+	}
 	const paths = createMemo(() =>
 		props.bars
 			? []
 			: series.map(({ color }, id) => {
-					const top = (p: Point) => y()(p.values[id]);
+					const top = (p: Point) => y(p.values[id]);
 					return {
 						color,
 						fill: area<Point>().curve(curveNatural).x(x).y0(bottom).y1(top)(points()),
@@ -145,8 +204,8 @@ function Chart(props: ChartProps) {
 			}}
 		>
 			<svg width="100%" height={height} class="overflow-visible">
-				<For each={y().ticks(4)}>
-					{(n) => <line y1={y()(n)} y2={y()(n)} x2={plotWidth()} class="stroke-border/50" />}
+				<For each={axis().ticks}>
+					{(n) => <line y1={y(n)} y2={y(n)} x2={plotWidth()} class="stroke-border/50" />}
 				</For>
 				<Show
 					when={props.bars}
@@ -161,18 +220,7 @@ function Chart(props: ChartProps) {
 						</For>
 					}
 				>
-					<For each={points()}>
-						{(p) => (
-							<rect
-								x={bands()(p.key)}
-								width={bands().bandwidth()}
-								y={y()(p.values[0])}
-								height={bottom - y()(p.values[0])}
-								rx={8}
-								fill={primary}
-							/>
-						)}
-					</For>
+					<For each={points()}>{renderBar}</For>
 				</Show>
 				<Show when={!props.bars && point()}>
 					{(selected) => (
@@ -182,12 +230,12 @@ function Chart(props: ChartProps) {
 								{(item, i) => {
 									const pos = createSpring(() => ({
 										x: x(selected()),
-										y: y()(selected().values[i()])
+										y: y(selected().values[i()])
 									}));
 									return (
 										<circle
 											cx={pos()?.x ?? x(selected())}
-											cy={pos()?.y ?? y()(selected().values[i()])}
+											cy={pos()?.y ?? y(selected().values[i()])}
 											r="4"
 											fill={item.color}
 											class="pointer-events-none"
