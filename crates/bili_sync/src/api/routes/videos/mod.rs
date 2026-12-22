@@ -196,11 +196,14 @@ pub async fn clear_and_reset_video_status(
     let Some(video_info) = video_info else {
         return Err(InnerApiError::NotFound(id).into());
     };
+    let old_path = video_info.path.clone();
     let txn = db.begin().await?;
     let mut video_info = video_info.into_active_model();
     video_info.single_page = Set(None);
     video_info.download_status = Set(0);
     video_info.valid = Set(true);
+    // 清空记录的视频路径，使重新下载时按当前模板重新生成目录
+    video_info.path = Set(String::new());
     let video_info = video_info.update(&txn).await?;
     page::Entity::delete_many()
         .filter(page::Column::VideoId.eq(id))
@@ -208,12 +211,12 @@ pub async fn clear_and_reset_video_status(
         .await?;
     txn.commit().await?;
     let video_info = video_info.try_into_model()?;
-    let warning = if video_info.path.is_empty() {
+    let warning = if old_path.is_empty() {
         None
     } else {
-        tokio::fs::remove_dir_all(&video_info.path)
+        tokio::fs::remove_dir_all(&old_path)
             .await
-            .context(format!("删除本地路径「{}」失败", video_info.path))
+            .context(format!("删除本地路径「{}」失败", old_path))
             .err()
             .map(|e| format!("{:#}", e))
     };
@@ -441,4 +444,106 @@ pub async fn update_filtered_video_status(
         updated_videos_count: all_videos.len(),
         updated_pages_count: all_pages.len(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use axum::extract::{Extension, Path};
+    use bili_sync_entity::{page, video};
+    use bili_sync_migration::{Migrator, MigratorTrait};
+    use sea_orm::ActiveValue::{NotSet, Set};
+    use sea_orm::{
+        ColumnTrait, ConnectOptions, Database, DatabaseConnection, EntityTrait, IntoActiveModel, PaginatorTrait,
+        QueryFilter,
+    };
+
+    use super::clear_and_reset_video_status;
+
+    async fn setup_database() -> DatabaseConnection {
+        let mut option = ConnectOptions::new("sqlite::memory:");
+        option.max_connections(1).min_connections(1);
+        let db = Database::connect(option).await.unwrap();
+        Migrator::up(&db, None).await.unwrap();
+        db
+    }
+
+    fn test_video(path: String) -> video::ActiveModel {
+        video::ActiveModel {
+            id: NotSet,
+            created_at: NotSet,
+            should_download: NotSet,
+            bvid: Set("BV1clearreset".to_owned()),
+            name: Set("测试视频".to_owned()),
+            path: Set(path),
+            single_page: Set(Some(false)),
+            download_status: Set(1),
+            valid: Set(true),
+            ..video::Model::default().into_active_model()
+        }
+    }
+
+    fn test_page(video_id: i32, pid: i32) -> page::ActiveModel {
+        page::ActiveModel {
+            id: NotSet,
+            created_at: NotSet,
+            video_id: Set(video_id),
+            cid: Set(i64::from(pid)),
+            pid: Set(pid),
+            name: Set(format!("P{pid}")),
+            duration: Set(1),
+            download_status: Set(1),
+            ..page::Model::default().into_active_model()
+        }
+    }
+
+    #[tokio::test]
+    async fn test_clear_and_reset_video_status_clears_stored_path() {
+        let db = setup_database().await;
+        let dir = std::env::temp_dir().join(format!("bili-sync-clear-reset-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("page1.mp4"), b"legacy").unwrap();
+        let video_id = video::Entity::insert(test_video(dir.to_string_lossy().into_owned()))
+            .exec(&db)
+            .await
+            .unwrap()
+            .last_insert_id;
+        for pid in [1, 2] {
+            page::Entity::insert(test_page(video_id, pid)).exec(&db).await.unwrap();
+        }
+        assert_eq!(
+            page::Entity::find()
+                .filter(page::Column::VideoId.eq(video_id))
+                .count(&db)
+                .await
+                .unwrap(),
+            2
+        );
+
+        let resp = match clear_and_reset_video_status(Path(video_id), Extension(db.clone())).await {
+            Ok(resp) => resp,
+            Err(_) => panic!("clear_and_reset_video_status returned an error"),
+        };
+        let json = serde_json::to_value(&resp).unwrap();
+        assert_eq!(json["status_code"], 200);
+        assert!(json["data"]["warning"].is_null(), "{json}");
+        assert_eq!(json["data"]["video"]["id"].as_i64(), Some(i64::from(video_id)));
+        assert!(!dir.exists());
+
+        let video = video::Entity::find_by_id(video_id).one(&db).await.unwrap().unwrap();
+        assert_eq!(video.path, "");
+        assert_eq!(video.download_status, 0);
+        assert_eq!(video.single_page, None);
+        assert!(video.valid);
+        assert_eq!(
+            page::Entity::find()
+                .filter(page::Column::VideoId.eq(video_id))
+                .count(&db)
+                .await
+                .unwrap(),
+            0
+        );
+    }
 }
