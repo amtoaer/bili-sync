@@ -46,8 +46,8 @@ export const api = {
 			method: 'POST',
 			body: { delete_local }
 		}),
-	defaultPath: (group: T.SourceGroup, name: string, signal: AbortSignal) =>
-		request<string>(`/video-sources/${group}/default-path`, { params: { name }, signal }),
+	defaultPath: (group: T.SourceGroup, name: string, id: number, signal: AbortSignal) =>
+		request<string>(`/video-sources/${group}/default-path`, { params: { name, id }, signal }),
 	addFavorite: (body: T.InsertFavoriteRequest) =>
 		request<boolean>('/video-sources/favorites', { method: 'POST', body }),
 	addCollection: (body: T.InsertCollectionRequest) =>

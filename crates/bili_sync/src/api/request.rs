@@ -152,6 +152,8 @@ pub struct UpdateVideoSourceRequest {
 #[derive(Serialize, Deserialize)]
 pub struct DefaultPathRequest {
     pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -162,4 +164,35 @@ pub struct PollQrcodeRequest {
 #[derive(Debug, Deserialize)]
 pub struct FullSyncVideoSourceRequest {
     pub delete_local: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::extract::Query;
+    use handlebars::Handlebars;
+
+    use super::DefaultPathRequest;
+    use crate::config::PathSafeTemplate;
+
+    #[test]
+    fn test_default_path_optional_id() {
+        let parse = |uri: &str| {
+            let Query(params) = Query::<DefaultPathRequest>::try_from_uri(&uri.parse().unwrap()).unwrap();
+            serde_json::to_value(params).unwrap()
+        };
+        let mut template = Handlebars::new();
+        template.path_safe_register("legacy", "{{name}}").unwrap();
+        template.path_safe_register("combined", "{{id}}-{{name}}").unwrap();
+
+        let legacy = parse("/?name=a%2Fb");
+        assert!(legacy.get("id").is_none());
+        assert_eq!(template.path_safe_render("legacy", &legacy).unwrap(), "a_b");
+
+        let with_id = parse("/?name=a%2Fb&id=5000000001");
+        assert_eq!(with_id["id"].as_i64(), Some(5_000_000_001));
+        assert_eq!(
+            template.path_safe_render("combined", &with_id).unwrap(),
+            "5000000001-a_b"
+        );
+    }
 }

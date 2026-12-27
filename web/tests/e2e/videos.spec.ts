@@ -107,6 +107,36 @@ test('视频源组、条件与取反；全量更新默认不删除本地', async
 	await page.getByRole('tab', { name: '稍后再看' }).click();
 	await expect(page.getByRole('button', { name: '删除' })).not.toBeVisible();
 });
+const source = { title: '同名', mid: 99, media_count: 1, invalid: false, subscribed: false };
+const favorite = { ...source, type: 'favorite', fid: 12 };
+const collection = { ...source, type: 'collection', sid: 34 };
+const upper = {
+	type: 'upper',
+	uname: '同名',
+	mid: 5000000001,
+	sign: '',
+	face: '',
+	invalid: false,
+	subscribed: false
+};
+for (const [list, item, group, id] of [
+	['favorites', favorite, 'favorites', 12],
+	['collections', favorite, 'favorites', 12],
+	['collections', collection, 'collections', 34],
+	['uppers', upper, 'submissions', 5000000001]
+] as const) {
+	test(`快捷订阅预填传入名称和来源 ID（${list}/${item.type}）`, async ({ page, server }) => {
+		server.data[`/api/me/${list}`] =
+			list === 'favorites' ? { favorites: [item] } : { [list]: [item], total: 1 };
+		const path = `/api/video-sources/${group}/default-path`;
+		server.data[path] = '/test';
+		await page.goto(`/me/${list}`);
+		await page.getByRole('button', { name: '订阅', exact: true }).click();
+		await expect(page.getByLabel(/本地保存路径/)).toHaveValue('/test');
+		const query = new URLSearchParams(server.requests.find((r) => r.path === path)?.search);
+		expect(Object.fromEntries(query)).toEqual({ name: '同名', id: String(id) });
+	});
+}
 test('快捷订阅采用返回的默认路径并允许编辑', async ({ page, server }) => {
 	await page.goto('/me/favorites');
 	await page.getByRole('button', { name: '订阅', exact: true }).click();
