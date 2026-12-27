@@ -14,6 +14,7 @@ pub struct Model {
     pub path: String,
     pub created_at: String,
     pub use_dynamic_api: bool,
+    pub archive_graphic_dynamics: bool,
     pub latest_row_at: DateTime,
     pub rule: Option<Rule>,
     pub filter_option: Option<Json>,

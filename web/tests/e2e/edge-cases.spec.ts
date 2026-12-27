@@ -87,10 +87,17 @@ test('手动新增列表，投稿覆盖选项与危险操作确认', async ({ pa
 	await page.getByRole('tab', { name: '用户投稿' }).click();
 	await page.getByRole('button', { name: '编辑', exact: true }).click();
 	await page.getByRole('switch', { name: '使用动态 API 获取视频' }).click();
+	await page.getByRole('switch', { name: '归档图文动态' }).click();
 	await page.getByRole('button', { name: '保存', exact: true }).click();
 	await expect
 		.poll(() => server.requests.find((r) => r.method === 'PUT')?.body)
-		.toMatchObject({ path: source.path, enabled: true, useDynamicApi: true, filterOption: null });
+		.toMatchObject({
+			path: source.path,
+			enabled: true,
+			useDynamicApi: true,
+			archiveGraphicDynamics: true,
+			filterOption: null
+		});
 	await page.getByRole('tab', { name: '收藏夹', exact: true }).click();
 	await page.getByRole('button', { name: '重新评估规则' }).click();
 	await page.getByText('确认重新评估').click();

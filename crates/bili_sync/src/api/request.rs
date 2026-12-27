@@ -147,6 +147,7 @@ pub struct UpdateVideoSourceRequest {
     pub rule: Option<Rule>,
     pub filter_option: Option<FilterOption>,
     pub use_dynamic_api: Option<bool>,
+    pub archive_graphic_dynamics: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize)]

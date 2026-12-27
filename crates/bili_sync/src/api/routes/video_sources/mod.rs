@@ -133,6 +133,7 @@ pub async fn get_video_sources_details(
                 submission::Column::Rule,
                 submission::Column::FilterOption,
                 submission::Column::UseDynamicApi,
+                submission::Column::ArchiveGraphicDynamics,
                 submission::Column::LatestRowAt
             ])
             .into_model::<VideoSourceDetail>()
@@ -160,6 +161,7 @@ pub async fn get_video_sources_details(
             filter_option: None,
             rule_display: None,
             use_dynamic_api: None,
+            archive_graphic_dynamics: None,
             enabled: false,
             latest_row_at: None,
         })
@@ -229,6 +231,9 @@ pub async fn update_video_source(
             active_model.filter_option = Set(filter_option);
             if let Some(use_dynamic_api) = request.use_dynamic_api {
                 active_model.use_dynamic_api = Set(use_dynamic_api);
+            }
+            if let Some(archive_graphic_dynamics) = request.archive_graphic_dynamics {
+                active_model.archive_graphic_dynamics = Set(archive_graphic_dynamics);
             }
             _ActiveModel::Submission(active_model)
         }),

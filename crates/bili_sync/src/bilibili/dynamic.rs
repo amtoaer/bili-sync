@@ -23,6 +23,21 @@ impl<'a> Dynamic<'a> {
     }
 
     pub async fn get_dynamics(&self, offset: Option<String>) -> Result<Value> {
+        self.get_page(offset, true).await
+    }
+
+    pub(crate) async fn get_graphic_page(&self, offset: Option<String>) -> Result<Value> {
+        self.get_page(offset, false).await
+    }
+
+    async fn get_page(&self, offset: Option<String>, only_video: bool) -> Result<Value> {
+        let mut query = vec![
+            ("host_mid", self.upper_id.as_str()),
+            ("offset", offset.as_deref().unwrap_or("")),
+        ];
+        if only_video {
+            query.push(("type", "video"));
+        }
         self.client
             .request(
                 Method::GET,
@@ -30,11 +45,7 @@ impl<'a> Dynamic<'a> {
                 self.credential,
             )
             .await
-            .query(&[
-                ("host_mid", self.upper_id.as_str()),
-                ("offset", offset.as_deref().unwrap_or("")),
-                ("type", "video"),
-            ])
+            .query(&query)
             .wbi_sign(MIXIN_KEY.load().as_deref())?
             .send()
             .await?

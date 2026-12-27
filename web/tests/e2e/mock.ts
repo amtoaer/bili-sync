@@ -27,7 +27,9 @@ export function fixtures() {
 		'/api/video-sources/details': {
 			favorites: [source],
 			collections: [],
-			submissions: [{ ...source, name: '示例投稿', useDynamicApi: false }],
+			submissions: [
+				{ ...source, name: '示例投稿', useDynamicApi: false, archiveGraphicDynamics: false }
+			],
 			watch_later: [{ ...source, name: '稍后再看' }]
 		},
 		'/api/video-sources/favorites/default-path': '/test',

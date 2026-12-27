@@ -217,6 +217,7 @@ export interface VideoSourceDetail {
 	ruleDisplay: string | null;
 	filterOption: FilterOption | null;
 	useDynamicApi: boolean | null;
+	archiveGraphicDynamics: boolean | null;
 	enabled: boolean;
 	latestRowAt: string | null;
 }
@@ -235,6 +236,7 @@ export interface UpdateVideoSourceRequest {
 	rule?: Rule | null;
 	filterOption?: FilterOption | null;
 	useDynamicApi?: boolean | null;
+	archiveGraphicDynamics?: boolean | null;
 }
 
 export interface Credential {

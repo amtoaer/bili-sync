@@ -219,6 +219,8 @@ pub struct VideoSourceDetail {
     pub rule_display: Option<String>,
     #[serde(default)]
     pub use_dynamic_api: Option<bool>,
+    #[serde(default)]
+    pub archive_graphic_dynamics: Option<bool>,
     pub enabled: bool,
     pub latest_row_at: Option<DateTime>,
 }

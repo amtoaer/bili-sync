@@ -8,6 +8,7 @@ mod config;
 mod database;
 mod downloader;
 mod error;
+mod graphic_archive;
 mod notifier;
 mod task;
 mod utils;

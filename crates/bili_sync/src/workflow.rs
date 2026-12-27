@@ -75,6 +75,11 @@ pub async fn process_video_source(
         if download_notify_info.should_notify() {
             notify(config, bili_client, download_notify_info);
         }
+        if let VideoSourceEnum::Submission(source) = &video_source
+            && source.archive_graphic_dynamics
+        {
+            crate::graphic_archive::archive(bili_client, &config.credential, source).await?;
+        }
     }
     Ok(())
 }

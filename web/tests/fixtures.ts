@@ -87,6 +87,7 @@ export const source: VideoSourceDetail = {
 	ruleDisplay: null,
 	filterOption: null,
 	useDynamicApi: null,
+	archiveGraphicDynamics: null,
 	latestRowAt: null,
 	path: '/example'
 };

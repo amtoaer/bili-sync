@@ -149,6 +149,7 @@ function EditSource(
 	const [path, setPath] = createSignal(src.path);
 	const [enabled, setEnabled] = createSignal(src.enabled);
 	const [dynamic, setDynamic] = createSignal(src.useDynamicApi);
+	const [archiveGraphic, setArchiveGraphic] = createSignal(src.archiveGraphicDynamics ?? false);
 	const [custom, setCustom] = createSignal(src.filterOption !== null);
 	const [filter, setFilter] = createSignal(src.filterOption ?? props.defaults);
 	const [rules, setRules] = createSignal(draftRule(src.rule));
@@ -168,6 +169,7 @@ function EditSource(
 				path: path(),
 				enabled: enabled(),
 				useDynamicApi: dynamic(),
+				archiveGraphicDynamics: props.group === 'submissions' ? archiveGraphic() : null,
 				rule: changed ? serializeRule(rules()) : src.rule,
 				filterOption: custom() ? filter() : null
 			};
@@ -219,6 +221,17 @@ function EditSource(
 					</div>
 				</Show>
 				{/* 规则编辑器 */}
+				<Show when={props.group === 'submissions'}>
+					<div class="flex items-center gap-2">
+						<Toggle id="archive-graphic" checked={archiveGraphic()} onChange={setArchiveGraphic} />
+						<label class="label" for="archive-graphic">
+							归档图文动态
+						</label>
+						<Help>
+							独立保存该 UP 主的纯文字和图文动态及原图（不影响视频同步），首次将扫描历史动态。
+						</Help>
+					</div>
+				</Show>
 				<RuleEditor
 					groups={rules()}
 					change={(v) => {
