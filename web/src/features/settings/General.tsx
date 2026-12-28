@@ -11,9 +11,9 @@ const basic = [
 	['time_format', '时间格式', '%Y-%m-%d %H:%M:%S']
 ] as const;
 const paths = [
-	['favorite_default_path', '收藏夹快捷订阅路径模板'],
-	['collection_default_path', '合集快捷订阅路径模板'],
-	['submission_default_path', 'UP 主投稿快捷订阅路径模板']
+	['favorite_default_path', '收藏夹快捷订阅路径模板', '收藏夹 ID（fid）'],
+	['collection_default_path', '合集快捷订阅路径模板', '合集 ID（sid）'],
+	['submission_default_path', 'UP 主投稿快捷订阅路径模板', 'UP 主 UID（mid）']
 ] as const;
 const grid = 'grid gap-6 lg:grid-cols-2';
 export function Basic(props: { form: SettingsForm }) {
@@ -59,11 +59,12 @@ export function Basic(props: { form: SettingsForm }) {
 			<hr />
 			<div class={grid}>
 				<For each={paths}>
-					{([key, title]) => (
+					{([key, title, idLabel]) => (
 						<Field
 							form={f}
 							path={key}
 							label={title}
+							help={`{{name}} 表示当前名称，{{id}} 表示${idLabel}。`}
 							value={f.values()[key]}
 							set={(v) => f.api.setFieldValue(key, v)}
 						/>

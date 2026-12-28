@@ -59,6 +59,10 @@
 > [!CAUTION]
 > **路径分隔符**在不同平台定义不同，Windows 下为 `\`，MacOS 和 Linux 下为 `/`。
 
+### 快捷订阅路径模板
+
+新增快捷订阅时，程序用模板预填保存路径，确认前可以手动修改。<code v-pre>{{name}}</code> 表示当前名称，<code v-pre>{{id}}</code> 分别取收藏夹的 `fid`、合集的 `sid` 或 UP 主的 `mid`。
+
 ### UP 主头像保存路径
 
 UP 主头像和信息的保存位置。对于使用 Emby、Jellyfin 媒体服务器的用户，需确保此处路径指向 Emby、Jellyfin 配置中的 `/metadata/people/` 才能够正常在媒体服务器中显示 UP 主的头像。

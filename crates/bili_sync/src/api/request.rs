@@ -152,6 +152,7 @@ pub struct UpdateVideoSourceRequest {
 #[derive(Serialize, Deserialize)]
 pub struct DefaultPathRequest {
     pub name: String,
+    pub id: i64,
 }
 
 #[derive(Debug, Deserialize)]

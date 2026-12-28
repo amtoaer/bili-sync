@@ -24,8 +24,9 @@ export default function Subscribe(props: {
 	let edited = false;
 	onSettled(() => {
 		const controller = new AbortController();
-		// 根据 item.type 映射到对应的 API 类型
-		api.defaultPath(type.group, title, controller.signal).then(
+		const id =
+			item.type === 'favorite' ? item.fid : item.type === 'collection' ? item.sid : item.mid;
+		api.defaultPath(type.group, title, id, controller.signal).then(
 			(value) => {
 				if (!controller.signal.aborted && !edited) setPath(value);
 			},
