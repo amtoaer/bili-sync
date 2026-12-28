@@ -63,8 +63,6 @@
 
 新增快捷订阅时，程序用模板预填保存路径，确认前可以手动修改。<code v-pre>{{name}}</code> 表示当前名称，<code v-pre>{{id}}</code> 分别取收藏夹的 `fid`、合集的 `sid` 或 UP 主的 `mid`。
 
-例如，将合集路径末尾的文件夹名设为 <code v-pre>source-{{id}}</code>，ID 为 `5501` 的合集改名后仍会预填 `source-5501`。修改模板不会更改已有订阅的保存路径。
-
 ### UP 主头像保存路径
 
 UP 主头像和信息的保存位置。对于使用 Emby、Jellyfin 媒体服务器的用户，需确保此处路径指向 Emby、Jellyfin 配置中的 `/metadata/people/` 才能够正常在媒体服务器中显示 UP 主的头像。
