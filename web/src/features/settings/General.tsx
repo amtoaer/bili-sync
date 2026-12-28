@@ -64,7 +64,7 @@ export function Basic(props: { form: SettingsForm }) {
 							form={f}
 							path={key}
 							label={title}
-							help={`{{name}} 表示当前名称，{{id}} 表示${idLabel}。改名后若想预填相同的路径，可用 {{id}} 代替 {{name}}。`}
+							help={`{{name}} 表示当前名称，{{id}} 表示${idLabel}。`}
 							value={f.values()[key]}
 							set={(v) => f.api.setFieldValue(key, v)}
 						/>
